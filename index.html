@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<meta name="theme-color" content="#0c0c0d" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="IronLP" />
+<title>IronLP · GZCLP</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0c0c0d; --surface:#161619; --surface2:#1f1f24; --line:#2a2a30;
+    --text:#ece9e2; --muted:#85827b; --accent:#ff5a23; --accent2:#5ad1c7;
+    --good:#a3e635; --warn:#f5b042;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:'Space Mono',ui-monospace,Menlo,Consolas,monospace}
+  .disp{font-family:'Oswald','Space Mono',sans-serif;letter-spacing:.01em}
+  .wrap{max-width:480px;margin:0 auto;padding:18px 16px calc(96px + env(safe-area-inset-bottom));}
+  h1{margin:0;font-weight:700;font-size:34px;line-height:1}
+  .sub{color:var(--muted);font-size:12px;margin-top:4px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px;
+    animation:rise .35s ease both}
+  .row{display:flex;justify-content:space-between;align-items:center}
+  .rowb{display:flex;justify-content:space-between;align-items:baseline}
+  .tier{font-size:12px;font-weight:700}
+  .liftname{font-weight:700;font-size:22px;margin-top:2px}
+  .big{font-family:'Oswald','Space Mono',sans-serif;font-weight:700;line-height:1}
+  .muted{color:var(--muted)} .xs{font-size:12px} .sm{font-size:14px}
+  .mt1{margin-top:6px}.mt2{margin-top:10px}.mb2{margin-bottom:10px}.mb3{margin-bottom:14px}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  .step{display:flex;align-items:center;gap:12px}
+  .stepbtn{width:46px;height:46px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);
+    color:var(--text);font-size:26px;line-height:1;transition:transform .08s}
+  .stepbtn:active{transform:scale(.9)}
+  .stepval{font-family:'Oswald','Space Mono',sans-serif;font-weight:600;font-size:30px;min-width:60px;text-align:center;
+    font-variant-numeric:tabular-nums}
+  .toggle{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 16px;border-radius:10px;
+    background:var(--surface2);transition:transform .08s}
+  .toggle:active{transform:scale(.99)}
+  .knob{width:48px;height:28px;border-radius:99px;position:relative;transition:background .15s;flex:none}
+  .knob:before{content:"";position:absolute;top:2px;width:24px;height:24px;border-radius:99px;background:#000;transition:left .15s}
+  .cta{width:100%;padding:15px;border-radius:18px;font-weight:700;font-size:18px;transition:transform .08s}
+  .cta:active{transform:scale(.98)}
+  .smallbtn{font-size:12px;padding:8px 12px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);
+    color:var(--muted);transition:transform .08s}
+  .smallbtn:active{transform:scale(.95)}
+  .bar{height:10px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:8px}
+  .bar>div{height:100%;border-radius:99px;transition:width .7s}
+  .flash{margin:0 0 16px;padding:11px 16px;border-radius:12px;font-size:14px;animation:rise .3s ease both}
+  nav{position:fixed;left:0;right:0;bottom:0;background:rgba(12,12,13,.93);border-top:1px solid var(--line);
+    backdrop-filter:blur(10px);padding-bottom:env(safe-area-inset-bottom)}
+  nav .inner{max-width:480px;margin:0 auto;display:flex}
+  nav button{flex:1;padding:12px 0;font-family:'Oswald','Space Mono',sans-serif;font-weight:700;font-size:14px;color:var(--muted)}
+  nav button.active{color:var(--accent)}
+  nav .ind{height:2px;width:0;margin:6px auto 0;border-radius:99px;background:var(--accent);transition:width .15s}
+  nav button.active .ind{width:22px}
+  .t3 li{font-size:14px;color:var(--muted);margin:4px 0;list-style:none}
+  ul{padding:0;margin:8px 0 0}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:none;transform:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+
+/* ---------- theme ---------- */
+var C = {bg:"#0c0c0d",surface:"#161619",surface2:"#1f1f24",line:"#2a2a30",text:"#ece9e2",
+  muted:"#85827b",accent:"#ff5a23",accent2:"#5ad1c7",good:"#a3e635",warn:"#f5b042"};
+
+/* ---------- program ---------- */
+var T1_STAGES = [{label:"5×3+",sets:5,reps:3},{label:"6×2+",sets:6,reps:2},{label:"10×1+",sets:10,reps:1}];
+var T2_STAGES = [{label:"3×10",sets:3,reps:10},{label:"3×8",sets:3,reps:8},{label:"3×6",sets:3,reps:6}];
+var SESSIONS = [
+  {day:1,t1:"squat",t2:"bench",t3:["Pull-up / lat pulldown — 3×15+","Hanging leg raise — 3× near-failure"]},
+  {day:2,t1:"ohp",t2:"deadlift",t3:["Barbell row — 3×12","Plank — 3× holds"]},
+  {day:3,t1:"bench",t2:"squat",t3:["Pull-up / lat pulldown — 3×15+","Hanging leg raise — 3× near-failure"]},
+  {day:4,t1:"deadlift",t2:"ohp",t3:["Barbell row — 3×12","Plank — 3× holds"]}
+];
+function defaultState(){return{
+  bw:85, sessionIndex:0, week:1,
+  lifts:{
+    squat:{name:"Squat",t1:85,t2:65,t1Stage:0,t2Stage:0,incr:5,mult:1.75,est:105},
+    bench:{name:"Bench Press",t1:80,t2:60,t1Stage:0,t2Stage:0,incr:2.5,mult:1.5,est:100},
+    deadlift:{name:"Deadlift",t1:100,t2:75,t1Stage:0,t2Stage:0,incr:5,mult:2.0,est:117},
+    ohp:{name:"Overhead Press",t1:60,t2:42.5,t1Stage:0,t2Stage:0,incr:2.5,mult:1.0,est:70}
+  },
+  history:[]
+};}
+
+var KEY = "gzclp_v1";
+var round25 = function(v){return Math.round(v/2.5)*2.5;};
+var epley = function(w,r){return Math.round(w*(1+r/30));};
+
+/* ---------- storage (localStorage) ---------- */
+function load(){
+  var s=null;
+  try{var raw=localStorage.getItem(KEY); if(raw) s=JSON.parse(raw);}catch(e){}
+  if(!s) s=defaultState();
+  if(typeof s.week!=="number") s.week=Math.floor((s.history?s.history.length:0)/SESSIONS.length)+1;
+  return s;
+}
+function save(){ try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){} }
+
+var state = load();
+var tab = "today";
+var flashMsg = null, flashTimer = null;
+var form = {forIndex:-1,t1Amrap:3,t1All:true,t2All:true};
+var pendingDelete = null, pendingReset = false;
+
+/* ---------- progression ---------- */
+function progressT1(lift,allSets,amrap){
+  var stage=T1_STAGES[lift.t1Stage]; var ok=allSets && amrap>=stage.reps; var n=Object.assign({},lift); var note;
+  if(amrap>0) n.est=Math.max(lift.est,epley(lift.t1,amrap));
+  if(ok){ n.t1=round25(lift.t1+lift.incr); note="T1 ✓ +"+lift.incr+" → "+n.t1+"kg"; }
+  else if(lift.t1Stage<T1_STAGES.length-1){ n.t1Stage=lift.t1Stage+1; note="T1 stall → "+T1_STAGES[n.t1Stage].label+" @ "+lift.t1+"kg"; }
+  else { n.t1Stage=0; note="T1 reset → 5×3+ @ "+lift.t1+"kg"; }
+  return {next:n,note:note};
+}
+function progressT2(lift,allSets){
+  var n=Object.assign({},lift); var note;
+  if(allSets){ n.t2=round25(lift.t2+lift.incr); note="T2 ✓ +"+lift.incr+" → "+n.t2+"kg"; }
+  else if(lift.t2Stage<T2_STAGES.length-1){ n.t2Stage=lift.t2Stage+1; note="T2 stall → "+T2_STAGES[n.t2Stage].label+" @ "+lift.t2+"kg"; }
+  else { n.t2Stage=0; note="T2 reset → 3×10 @ "+lift.t2+"kg"; }
+  return {next:n,note:note};
+}
+
+/* ---------- week + markdown ---------- */
+var currentWeek = function(){return state.week;};
+function entryWeek(i){
+  var e=state.history[i]; if(e.week) return e.week;
+  var chrono=state.history.length-1-i; return Math.floor(chrono/SESSIONS.length)+1;
+}
+function fmtDate(ts){return new Date(ts).toISOString().slice(0,10);}
+function sessionToMd(h){
+  var wk = h.week ? ("Week "+h.week+" · ") : "";
+  return "- **"+fmtDate(h.ts)+"** · "+wk+"Day "+h.day+" — "+h.t1+" "+h.t1Weight+"kg "+h.t1Stage+
+    ", last set "+h.t1Amrap+" ("+h.t1Note+") · "+h.t2+" "+h.t2Weight+"kg "+h.t2Stage+" ("+h.t2Note+")";
+}
+function logToMd(){
+  var lines=state.history.slice().reverse().map(sessionToMd).join("\n");
+  return "## GZCLP training log\n\n"+lines+"\n";
+}
+
+/* ---------- copy ---------- */
+function copyText(text){
+  return new Promise(function(resolve){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){resolve(true);},function(){resolve(fallback());});
+    } else { resolve(fallback()); }
+    function fallback(){
+      try{
+        var ta=document.createElement("textarea"); ta.value=text;
+        ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta);
+        ta.focus(); ta.select(); var ok=document.execCommand("copy"); document.body.removeChild(ta); return ok;
+      }catch(e){return false;}
+    }
+  });
+}
+function doCopy(text,okMsg){ copyText(text).then(function(ok){ flash(ok?okMsg:"Kon niet kopiëren — selecteer handmatig"); }); }
+
+/* ---------- helpers ---------- */
+function t1StageIdx(label){ for(var i=0;i<T1_STAGES.length;i++) if(T1_STAGES[i].label===label) return i; return 0; }
+function t2StageIdx(label){ for(var i=0;i<T2_STAGES.length;i++) if(T2_STAGES[i].label===label) return i; return 0; }
+function flash(msg){ flashMsg=msg; if(flashTimer)clearTimeout(flashTimer);
+  flashTimer=setTimeout(function(){flashMsg=null;render();},2400); render(); }
+function goalKg(l){return round25(state.bw*l.mult);}
+function pct(l){return Math.min(100,Math.round((l.est/goalKg(l))*100));}
+function ensureForm(){
+  if(form.forIndex!==state.sessionIndex){
+    var s=SESSIONS[state.sessionIndex]; var stage=T1_STAGES[state.lifts[s.t1].t1Stage];
+    form={forIndex:state.sessionIndex,t1Amrap:stage.reps,t1All:true,t2All:true};
+  }
+}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+/* ---------- actions (global) ---------- */
+window.setTab=function(t){tab=t;render();};
+window.formAmrap=function(d){ensureForm();form.t1Amrap=Math.max(0,form.t1Amrap+d);render();};
+window.toggleT1=function(){ensureForm();form.t1All=!form.t1All;render();};
+window.toggleT2=function(){ensureForm();form.t2All=!form.t2All;render();};
+window.completeSession=function(){
+  ensureForm();
+  var sess=SESSIONS[state.sessionIndex];
+  var l1=state.lifts[sess.t1], l2=state.lifts[sess.t2];
+  var st1=T1_STAGES[l1.t1Stage], st2=T2_STAGES[l2.t2Stage];
+  var r1=progressT1(l1,form.t1All,form.t1Amrap), r2=progressT2(l2,form.t2All);
+  var entry={ts:Date.now(),day:sess.day,week:state.week,
+    t1:l1.name,t1Weight:l1.t1,t1Stage:st1.label,t1Amrap:form.t1Amrap,t1Note:r1.note,
+    t2:l2.name,t2Weight:l2.t2,t2Stage:st2.label,t2Note:r2.note};
+  state.lifts[sess.t1]=r1.next; state.lifts[sess.t2]=r2.next;
+  state.history.unshift(entry); if(state.history.length>300)state.history.pop();
+  var nextIndex=(state.sessionIndex+1)%SESSIONS.length;
+  if(nextIndex===0) state.week=state.week+1;   // wrapped past Day 4 -> next week
+  state.sessionIndex=nextIndex;
+  form.forIndex=-1; save(); tab="today"; flash("Sessie gelogd — gewichten bijgewerkt");
+};
+window.setDay=function(i){ state.sessionIndex=i; form.forIndex=-1; save(); render(); };
+window.adjWeek=function(d){ state.week=Math.max(1,state.week+d); save(); render(); };
+window.copyLast=function(){ if(state.history[0]) doCopy(sessionToMd(state.history[0]),"Markdown-regel gekopieerd"); };
+window.copyAll=function(){ doCopy(logToMd(),"Volledig logboek gekopieerd"); };
+window.copyEntry=function(i){ doCopy(sessionToMd(state.history[i]),"Regel gekopieerd"); };
+window.askDelete=function(ts){ pendingDelete=ts; render(); };
+window.cancelDelete=function(){ pendingDelete=null; render(); };
+window.confirmDelete=function(ts){
+  var idx=-1;
+  for(var j=0;j<state.history.length;j++){ if(state.history[j].ts===ts){ idx=j; break; } }
+  if(idx<0){ pendingDelete=null; render(); return; }
+  var entry=state.history[idx];
+  var isLatest=(idx===0);
+  state.history.splice(idx,1);
+  if(isLatest){
+    var sess=SESSIONS[entry.day-1];
+    if(sess){
+      var l1=state.lifts[sess.t1], l2=state.lifts[sess.t2];
+      l1.t1=entry.t1Weight; l1.t1Stage=t1StageIdx(entry.t1Stage);
+      l2.t2=entry.t2Weight; l2.t2Stage=t2StageIdx(entry.t2Stage);
+    }
+    state.sessionIndex=entry.day-1;
+    if(entry.week) state.week=entry.week;
+  }
+  form.forIndex=-1; pendingDelete=null; save();
+  flash(isLatest ? "Laatste sessie ongedaan gemaakt" : "Sessie verwijderd");
+  render();
+};
+window.editBw=function(d){state.bw=Math.max(30,+(state.bw+d).toFixed(1));save();render();};
+window.editT1=function(k,d){var l=state.lifts[k];l.t1=Math.max(0,round25(l.t1+d));save();render();};
+window.editT2=function(k,d){var l=state.lifts[k];l.t2=Math.max(0,round25(l.t2+d));save();render();};
+window.editEst=function(k,d){var l=state.lifts[k];l.est=Math.max(0,l.est+d);save();render();};
+window.cycleT1=function(k){var l=state.lifts[k];l.t1Stage=(l.t1Stage+1)%3;save();render();};
+window.cycleT2=function(k){var l=state.lifts[k];l.t2Stage=(l.t2Stage+1)%3;save();render();};
+window.askReset=function(){ pendingReset=true; render(); };
+window.cancelReset=function(){ pendingReset=false; render(); };
+window.confirmReset=function(){ state=defaultState(); form.forIndex=-1; pendingReset=false; save(); flash("Programma teruggezet"); render(); };
+
+/* ---------- render pieces ---------- */
+function stepper(onMinus,val,onPlus){
+  return '<div class="step">'+
+    '<button class="stepbtn" onclick="'+onMinus+'">−</button>'+
+    '<span class="stepval">'+val+'</span>'+
+    '<button class="stepbtn" onclick="'+onPlus+'">+</button></div>';
+}
+function toggle(on,onclick,label){
+  return '<button class="toggle" style="border:1px solid '+(on?C.good:C.line)+'" onclick="'+onclick+'">'+
+    '<span class="sm">'+esc(label)+'</span>'+
+    '<span class="knob" style="background:'+(on?C.good:C.line)+'"><span style="position:absolute;top:2px;left:'+(on?22:2)+'px;width:24px;height:24px;border-radius:99px;background:#000"></span></span></button>';
+}
+
+function renderToday(){
+  ensureForm();
+  var sess=SESSIONS[state.sessionIndex];
+  var l1=state.lifts[sess.t1], l2=state.lifts[sess.t2];
+  var st1=T1_STAGES[l1.t1Stage], st2=T2_STAGES[l2.t2Stage];
+  var h="";
+  if(state.history.length>0){
+    var last=state.history[0];
+    h+='<div class="card" style="border-color:'+C.accent2+'">'+
+      '<div class="row mb2"><span class="tier" style="color:'+C.accent2+'">LAATSTE SESSIE</span>'+
+      '<span class="muted xs">'+new Date(last.ts).toLocaleDateString()+'</span></div>'+
+      '<div class="muted xs mb3">'+esc(last.t1)+' · '+esc(last.t2)+' — plak in je Obsidian-logboek</div>'+
+      '<button class="cta" style="background:'+C.accent2+';color:#000;font-size:15px" onclick="copyLast()">⧉ Kopieer voor Obsidian</button></div>';
+  }
+  // week + day selector
+  var chips="";
+  for(var ci=0;ci<SESSIONS.length;ci++){
+    var on=ci===state.sessionIndex;
+    chips+='<button onclick="setDay('+ci+')" class="disp" style="flex:1;padding:8px 0;border-radius:9px;font-weight:700;font-size:15px;'+
+      'background:'+(on?C.accent:C.surface2)+';color:'+(on?'#000':C.muted)+';border:1px solid '+(on?C.accent:C.line)+'">'+(ci+1)+'</button>';
+  }
+  h+='<div class="card" style="padding:12px 14px;margin-bottom:14px">'+
+    '<div class="row mb2">'+
+      '<span class="disp muted" style="font-size:12px;font-weight:700;letter-spacing:.08em">WEEK</span>'+
+      '<div class="step" style="gap:10px">'+
+        '<button class="stepbtn" style="width:36px;height:36px;font-size:22px" onclick="adjWeek(-1)">−</button>'+
+        '<span class="disp" style="font-size:24px;font-weight:700;min-width:34px;text-align:center;color:'+C.accent+'">'+state.week+'</span>'+
+        '<button class="stepbtn" style="width:36px;height:36px;font-size:22px" onclick="adjWeek(1)">+</button>'+
+      '</div></div>'+
+    '<div class="disp muted" style="font-size:12px;font-weight:700;letter-spacing:.08em;margin-bottom:6px">DAY</div>'+
+    '<div style="display:flex;gap:6px">'+chips+'</div>'+
+  '</div>';
+  // T1
+  h+='<div class="card">'+
+    '<div class="row mb2"><span class="tier" style="color:'+C.accent+'">T1 — HEAVY</span>'+
+    '<span class="muted xs">'+st1.label+' (last set AMRAP)</span></div>'+
+    '<div class="liftname">'+esc(l1.name)+'</div>'+
+    '<div style="display:flex;align-items:flex-end;gap:8px;margin:4px 0 16px">'+
+      '<span class="big" style="font-size:48px;color:'+C.accent+'">'+l1.t1+'</span>'+
+      '<span class="muted sm" style="margin-bottom:8px">kg × '+st1.sets+' sets</span></div>'+
+    '<div class="muted xs mb2">Reps op laatste (AMRAP) set</div>'+
+    stepper("formAmrap(-1)",form.t1Amrap,"formAmrap(1)")+
+    '<div style="height:12px"></div>'+
+    toggle(form.t1All,"toggleT1()","Alle working sets gehaald")+'</div>';
+  // T2
+  h+='<div class="card">'+
+    '<div class="row mb2"><span class="tier" style="color:'+C.accent2+'">T2 — VOLUME</span>'+
+    '<span class="muted xs">'+st2.label+'</span></div>'+
+    '<div class="liftname">'+esc(l2.name)+'</div>'+
+    '<div style="display:flex;align-items:flex-end;gap:8px;margin:4px 0 16px">'+
+      '<span class="big" style="font-size:40px;color:'+C.accent2+'">'+l2.t2+'</span>'+
+      '<span class="muted sm" style="margin-bottom:8px">kg × '+st2.sets+'×'+st2.reps+'</span></div>'+
+    toggle(form.t2All,"toggleT2()","Alle 3 sets van "+st2.reps+" gehaald")+'</div>';
+  // T3
+  h+='<div class="card"><span class="tier" style="color:'+C.good+'">T3 — ACCESSORIES</span><ul>';
+  sess.t3.forEach(function(x){h+='<li class="t3"><span style="color:'+C.good+'">▸</span> '+esc(x)+'</li>';});
+  h+='</ul><div class="muted xs mt2" style="opacity:.75">Chase reps; meer gewicht als de AMRAP-set 25+ haalt.</div></div>';
+  h+='<button class="cta" style="background:'+C.accent+';color:#000" onclick="completeSession()">COMPLETE SESSION →</button>';
+  return h;
+}
+
+function renderProgress(){
+  var h='<div class="muted xs mb3">Geschatte 1RM vs benchmark-doel (doel = lichaamsgewicht × standaardfactor)</div>';
+  ["squat","bench","deadlift","ohp"].forEach(function(k){
+    var l=state.lifts[k]; var p=pct(l); var col=p>=100?C.good:C.accent;
+    h+='<div class="card">'+
+      '<div class="rowb"><span class="disp" style="font-weight:700;font-size:18px">'+esc(l.name)+'</span>'+
+      '<span class="muted xs">'+l.mult+'× BW</span></div>'+
+      '<div class="rowb mt1 mb2"><span class="big" style="font-size:28px;color:'+C.accent+'">'+l.est+
+      '<span class="muted" style="font-size:13px;font-family:\'Space Mono\',monospace"> / '+goalKg(l)+'kg</span></span>'+
+      '<span class="disp" style="font-weight:700;font-size:22px;color:'+(p>=100?C.good:C.text)+'">'+p+'%</span></div>'+
+      '<div class="bar"><div style="width:'+p+'%;background:'+col+'"></div></div></div>';
+  });
+  h+='<div class="card muted xs">Power, conditie (2k roeien / 5k hardlopen) en core staan los van deze tracker — log die apart. Geschatte 1RM gebruikt Epley op je zwaarste AMRAP-set en daalt nooit.</div>';
+  return h;
+}
+
+function renderLifts(){
+  var h='<div class="card"><div class="muted xs mb2">Lichaamsgewicht (kg) — bepaalt alle doelen</div>'+
+    stepper("editBw(-0.5)",state.bw,"editBw(0.5)")+'</div>';
+  ["squat","bench","deadlift","ohp"].forEach(function(k){
+    var l=state.lifts[k];
+    h+='<div class="card">'+
+      '<div class="disp" style="font-weight:700;font-size:18px;margin-bottom:10px">'+esc(l.name)+'</div>'+
+      '<div class="row mb2"><span class="xs" style="color:'+C.accent+'">T1 gewicht · '+T1_STAGES[l.t1Stage].label+'</span>'+
+      stepper("editT1('"+k+"',-2.5)",l.t1,"editT1('"+k+"',2.5)")+'</div>'+
+      '<div class="row mb2"><span class="xs" style="color:'+C.accent2+'">T2 gewicht · '+T2_STAGES[l.t2Stage].label+'</span>'+
+      stepper("editT2('"+k+"',-2.5)",l.t2,"editT2('"+k+"',2.5)")+'</div>'+
+      '<div style="display:flex;gap:8px;margin-bottom:10px">'+
+      '<button class="smallbtn" style="flex:1" onclick="cycleT1(\''+k+'\')">cycle T1 stage</button>'+
+      '<button class="smallbtn" style="flex:1" onclick="cycleT2(\''+k+'\')">cycle T2 stage</button></div>'+
+      '<div class="row"><span class="muted xs">gesch. 1RM</span>'+
+      stepper("editEst('"+k+"',-1)",l.est,"editEst('"+k+"',1)")+'</div></div>';
+  });
+  h+= pendingReset
+    ? '<div class="card" style="border-color:'+C.warn+'"><div class="sm mb2" style="color:'+C.warn+'">Alles terugzetten? Je hele geschiedenis en voortgang gaan verloren.</div>'+
+      '<div style="display:flex;gap:8px">'+
+      '<button class="cta" style="background:'+C.warn+';color:#000;font-size:14px;flex:1" onclick="confirmReset()">Ja, zet terug</button>'+
+      '<button class="cta" style="background:transparent;border:1px solid '+C.line+';color:'+C.muted+';font-size:14px;flex:1" onclick="cancelReset()">Annuleer</button></div></div>'
+    : '<button class="cta" style="background:transparent;border:1px solid '+C.line+';color:'+C.warn+';font-size:14px" onclick="askReset()">Programma terugzetten naar begin</button>';
+  return h;
+}
+
+function renderLog(){
+  if(state.history.length===0) return '<div class="muted sm" style="text-align:center;margin-top:32px">Nog geen sessies gelogd.</div>';
+  var h='<button class="cta" style="background:'+C.accent2+';color:#000;font-size:15px;margin-bottom:14px" onclick="copyAll()">⧉ Kopieer volledig logboek voor Obsidian</button>';
+  state.history.forEach(function(hh,i){
+    var d=new Date(hh.ts);
+    h+='<div class="card">'+
+      '<div class="rowb mb2"><span class="disp" style="font-weight:700">'+
+      '<span style="color:'+C.accent+'">WEEK '+entryWeek(i)+'</span><span style="color:'+C.line+'"> · </span>DAY '+hh.day+'</span>'+
+      '<span class="muted xs">'+d.toLocaleDateString()+' '+d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+'</span></div>'+
+      '<div class="sm">'+esc(hh.t1)+' '+hh.t1Weight+'kg '+hh.t1Stage+' · last set '+hh.t1Amrap+' reps</div>'+
+      '<div class="xs" style="color:'+C.accent+'">'+esc(hh.t1Note)+'</div>'+
+      '<div class="sm mt1">'+esc(hh.t2)+' '+hh.t2Weight+'kg '+hh.t2Stage+'</div>'+
+      '<div class="xs" style="color:'+C.accent2+'">'+esc(hh.t2Note)+'</div>'+
+      ( pendingDelete===hh.ts
+        ? '<div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap">'+
+            '<span class="xs" style="color:'+C.warn+'">Verwijderen?</span>'+
+            '<button class="smallbtn" style="border-color:'+C.warn+';color:'+C.warn+'" onclick="confirmDelete('+hh.ts+')">Ja, verwijder</button>'+
+            '<button class="smallbtn" onclick="cancelDelete()">Annuleer</button></div>'
+        : '<div style="display:flex;gap:8px;margin-top:12px">'+
+            '<button class="smallbtn" onclick="copyEntry('+i+')">⧉ kopieer deze sessie</button>'+
+            '<button class="smallbtn" style="color:'+C.warn+'" onclick="askDelete('+hh.ts+')">🗑 verwijder</button></div>'
+      )+'</div>';
+  });
+  return h;
+}
+
+/* ---------- main render ---------- */
+function render(){
+  var body="";
+  if(tab==="today") body=renderToday();
+  else if(tab==="progress") body=renderProgress();
+  else if(tab==="history") body=renderLog();
+  else if(tab==="lifts") body=renderLifts();
+
+  var flashHtml = flashMsg ?
+    '<div class="flash" style="background:rgba(163,230,53,.12);color:'+C.good+';border:1px solid '+C.good+'">'+esc(flashMsg)+'</div>' : '';
+
+  var nav="";
+  [["today","Today"],["progress","Goals"],["history","Log"],["lifts","Edit"]].forEach(function(t){
+    var act = tab===t[0] ? " active":"";
+    nav+='<button class="'+(act?"active":"")+'" onclick="setTab(\''+t[0]+'\')">'+t[1]+'<div class="ind"></div></button>';
+  });
+
+  document.getElementById("app").innerHTML =
+    '<div class="wrap">'+
+      '<div class="rowb" style="margin-bottom:18px">'+
+        '<div><h1 class="disp">IRON<span style="color:'+C.accent+'">LP</span></h1>'+
+        '<div class="sub">GZCLP linear progression · '+state.bw+'kg BW</div></div>'+
+        '<div class="disp muted" style="font-size:12px">12-month build</div>'+
+      '</div>'+
+      flashHtml + body +
+    '</div>'+
+    '<nav><div class="inner">'+nav+'</div></nav>';
+}
+
+/* ---------- installable: dynamic manifest + icon ---------- */
+function makeIcon(size){
+  var cv=document.createElement("canvas"); cv.width=cv.height=size; var x=cv.getContext("2d");
+  x.fillStyle=C.bg; x.fillRect(0,0,size,size);
+  var cy=size/2, barH=size*0.10, barW=size*0.62, bx=(size-barW)/2;
+  x.fillStyle="#3a3a40"; x.fillRect(bx,cy-barH/2,barW,barH);            // bar
+  var pw=size*0.12, ph=size*0.42;
+  x.fillStyle=C.accent;
+  x.fillRect(bx-pw*0.4,cy-ph/2,pw,ph);                                  // left plate
+  x.fillRect(bx+barW-pw*0.6,cy-ph/2,pw,ph);                             // right plate
+  return cv.toDataURL("image/png");
+}
+function setupInstall(){
+  try{
+    var i192=makeIcon(192), i512=makeIcon(512);
+    var apple=document.createElement("link"); apple.rel="apple-touch-icon"; apple.href=i192; document.head.appendChild(apple);
+    var fav=document.createElement("link"); fav.rel="icon"; fav.href=i192; document.head.appendChild(fav);
+    var manifest={name:"IronLP — GZCLP",short_name:"IronLP",start_url:".",display:"standalone",
+      background_color:C.bg,theme_color:C.bg,
+      icons:[{src:i192,sizes:"192x192",type:"image/png",purpose:"any maskable"},
+             {src:i512,sizes:"512x512",type:"image/png",purpose:"any maskable"}]};
+    var blob=new Blob([JSON.stringify(manifest)],{type:"application/manifest+json"});
+    var link=document.createElement("link"); link.rel="manifest"; link.href=URL.createObjectURL(blob); document.head.appendChild(link);
+  }catch(e){}
+}
+
+setupInstall();
+render();
+</script>
+</body>
+</html>
